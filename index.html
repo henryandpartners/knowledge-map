@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Interactive Research Knowledge Map">
+  
+  <title>🧠 Research Knowledge Map</title>
+  
+  <!-- D3.js for graph visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.8.5/dist/d3.min.js"></script>
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <h1>🧠 Research Knowledge Map</h1>
+      <span class="node-count" id="nodeCount">0 nodes</span>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-secondary" id="aiSuggestBtn" title="AI-powered connection suggestions">
+        <span>✨</span> AI Suggest
+      </button>
+      <button class="btn btn-secondary" id="settingsBtn" title="Settings">
+        <span>⚙️</span> Settings
+      </button>
+      <button class="btn btn-primary" id="addNodeBtn" title="Add new topic">
+        <span>➕</span> Add Topic
+      </button>
+      <button class="btn btn-secondary" id="exportBtn" title="Export knowledge base">
+        <span>📤</span> Export
+      </button>
+      <button class="btn btn-secondary" id="importBtn" title="Import knowledge base">
+        <span>📥</span> Import
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="app-main">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <!-- Search -->
+      <div class="sidebar-section">
+        <input 
+          type="text" 
+          class="search-input" 
+          id="searchInput" 
+          placeholder="🔍 Search topics..."
+        >
+      </div>
+
+      <!-- Filters -->
+      <div class="sidebar-section">
+        <h3>Categories</h3>
+        <div class="filter-list" id="filterList">
+          <label class="filter-item">
+            <input type="checkbox" value="research" checked>
+            <span class="color-dot research"></span> Research
+          </label>
+          <label class="filter-item">
+            <input type="checkbox" value="tool" checked>
+            <span class="color-dot tool"></span> Tool
+          </label>
+          <label class="filter-item">
+            <input type="checkbox" value="concept" checked>
+            <span class="color-dot concept"></span> Concept
+          </label>
+          <label class="filter-item">
+            <input type="checkbox" value="person" checked>
+            <span class="color-dot person"></span> Person
+          </label>
+          <label class="filter-item">
+            <input type="checkbox" value="place" checked>
+            <span class="color-dot place"></span> Place
+          </label>
+          <label class="filter-item">
+            <input type="checkbox" value="event" checked>
+            <span class="color-dot event"></span> Event
+          </label>
+        </div>
+      </div>
+
+      <!-- Node List -->
+      <div class="sidebar-section">
+        <h3>All Topics <span class="badge" id="topicCount">0</span></h3>
+        <div class="node-list" id="nodeList">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+
+      <!-- Statistics -->
+      <div class="sidebar-section">
+        <h3>Statistics</h3>
+        <div class="stats">
+          <div class="stat-item">
+            <span class="stat-label">Total Nodes</span>
+            <span class="stat-value" id="statNodes">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Total Links</span>
+            <span class="stat-value" id="statLinks">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Categories</span>
+            <span class="stat-value" id="statCategories">0</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Graph Container -->
+    <div class="graph-container" id="graphContainer">
+      <!-- D3 Graph renders here -->
+      <div class="graph-overlay">
+        <div class="graph-controls">
+          <button class="control-btn" id="zoomInBtn" title="Zoom In">+</button>
+          <button class="control-btn" id="zoomOutBtn" title="Zoom Out">−</button>
+          <button class="control-btn" id="resetViewBtn" title="Reset View">⟲</button>
+          <button class="control-btn" id="fullscreenBtn" title="Fullscreen">⛶</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add/Edit Node Modal -->
+  <div class="modal" id="nodeModal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add New Topic</h2>
+        <button class="modal-close" id="modalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="nodeForm">
+          <input type="hidden" id="nodeId">
+          
+          <div class="form-group">
+            <label for="nodeTitle">Title *</label>
+            <input type="text" id="nodeTitle" required placeholder="e.g., Organ-on-Chip">
+          </div>
+          
+          <div class="form-group">
+            <label for="nodeCategory">Category *</label>
+            <select id="nodeCategory" required>
+              <option value="research">🔵 Research</option>
+              <option value="tool">🟢 Tool</option>
+              <option value="concept">🟣 Concept</option>
+              <option value="person">🟠 Person</option>
+              <option value="place">🔴 Place</option>
+              <option value="event">🟡 Event</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="nodeDescription">Description</label>
+            <input type="text" id="nodeDescription" placeholder="Brief description (1-2 sentences)">
+          </div>
+          
+          <div class="form-group">
+            <label for="nodeTags">Tags (comma-separated)</label>
+            <input type="text" id="nodeTags" placeholder="bioart, microfluidics, cell-culture">
+          </div>
+          
+          <div class="form-group">
+            <label for="nodeContent">Content / Notes</label>
+            <textarea id="nodeContent" rows="6" placeholder="Detailed notes, research findings, etc."></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="nodeSources">Sources (URLs, one per line)</label>
+            <textarea id="nodeSources" rows="3" placeholder="https://example.com/paper1"></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="nodeLinks">Link to Existing Topics</label>
+            <select id="nodeLinks" multiple class="link-select">
+              <!-- Populated by JavaScript -->
+            </select>
+            <small>Hold Ctrl/Cmd to select multiple</small>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelBtn">Cancel</button>
+        <button class="btn btn-primary" id="saveNodeBtn">Save Topic</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Node Detail Panel -->
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-header">
+      <button class="detail-close" id="detailClose">&times;</button>
+    </div>
+    <div class="detail-content" id="detailContent">
+      <!-- Populated by JavaScript -->
+    </div>
+  </div>
+
+  <!-- Hidden file input for import -->
+  <input type="file" id="importFile" accept=".json" style="display: none;">
+
+  <!-- AI Suggestions Modal -->
+  <div class="modal" id="aiSuggestionsModal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content modal-large">
+      <div class="modal-header">
+        <h2>✨ AI Connection Suggestions</h2>
+        <button class="modal-close" id="aiModalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="ai-status" id="aiStatus">
+          <div class="ai-loading">
+            <div class="spinner"></div>
+            <p>Analyzing your knowledge graph...</p>
+            <small>This may take 10-30 seconds</small>
+          </div>
+        </div>
+        <div class="suggestions-list" id="suggestionsList" style="display: none;">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="aiCancelBtn">Close</button>
+        <button class="btn btn-primary" id="aiAcceptAllBtn" style="display: none;">Accept All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚙️ Settings</h2>
+        <button class="modal-close" id="settingsModalClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>🤖 AI Configuration</h3>
+          <p class="settings-description">Configure AI provider for smart suggestions</p>
+          
+          <div class="form-group">
+            <label for="aiProvider">AI Provider</label>
+            <select id="aiProvider">
+              <option value="openai">OpenAI (GPT-4o Mini)</option>
+              <option value="dashscope">DashScope (Qwen Turbo)</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label for="aiApiKey">API Key</label>
+            <input type="password" id="aiApiKey" placeholder="sk-...">
+            <small>Your API key is stored locally in browser storage</small>
+          </div>
+          
+          <div class="form-group">
+            <label>API Key Status</label>
+            <div id="apiKeyStatus" class="api-key-status">
+              <span class="status-dot"></span>
+              <span class="status-text">Not configured</span>
+            </div>
+          </div>
+          
+          <button class="btn btn-primary" id="saveAiSettingsBtn">Save AI Settings</button>
+        </div>
+        
+        <div class="settings-section">
+          <h3>📊 Data Management</h3>
+          <p class="settings-description">Manage your knowledge base</p>
+          
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" onclick="app.exportData()">📤 Export JSON</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">📥 Import JSON</button>
+            <button class="btn btn-secondary" onclick="app.exportObsidian()">📝 Export Obsidian</button>
+          </div>
+        </div>
+        
+        <div class="settings-section">
+          <h3>🗑️ Danger Zone</h3>
+          <p class="settings-description">Irreversible actions</p>
+          
+          <button class="btn btn-secondary" onclick="app.clearAllData()" style="color: #f44747; border-color: #f44747;">
+            🗑️ Clear All Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="storage.js"></script>
+  <script src="ai-correlation.js"></script>
+  <script src="graph.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
